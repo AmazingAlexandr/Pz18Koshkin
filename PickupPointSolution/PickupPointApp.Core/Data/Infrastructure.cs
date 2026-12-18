@@ -67,6 +67,7 @@ public static class Db
             throw new DataAccessException("Ошибка базы данных: " + ex.Message, ex);
         }
     }
+    // gay ass cat
 
     public static List<TR> Query<TR>(IDbConnectionFactory factory, string sql,
         Action<MySqlCommand> bind, Func<MySqlDataReader, TR> map)
