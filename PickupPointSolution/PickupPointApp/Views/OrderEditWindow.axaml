@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="PickupPointApp.OrderEditWindow" Title="Заказ" Width="480" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="20" Spacing="4">
+    <TextBlock Classes="lbl" Text="Номер заказа *" /><TextBox x:Name="NumberBox" Watermark="ORD-0021" />
+    <TextBlock Classes="lbl" Text="Клиент *" /><ComboBox x:Name="CustomerBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="lbl" Text="ПВЗ *" /><ComboBox x:Name="PointBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="lbl" Text="Статус *" /><ComboBox x:Name="StatusBox" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="lbl" Text="Дата оформления *" /><CalendarDatePicker x:Name="CreatedPicker" HorizontalAlignment="Stretch" />
+    <TextBlock Classes="lbl" Text="Дата поступления в ПВЗ" />
+    <Grid ColumnDefinitions="*,Auto">
+      <CalendarDatePicker x:Name="ArrivedPicker" HorizontalAlignment="Stretch" />
+      <Button Grid.Column="1" Content="✕" Margin="6,0,0,0" Click="ClearArrived_Click" />
+    </Grid>
+    <TextBlock Classes="lbl" Text="Дата выдачи" />
+    <Grid ColumnDefinitions="*,Auto">
+      <CalendarDatePicker x:Name="IssuedPicker" HorizontalAlignment="Stretch" />
+      <Button Grid.Column="1" Content="✕" Margin="6,0,0,0" Click="ClearIssued_Click" />
+    </Grid>
+    <TextBlock Classes="lbl" Text="Сотрудник, выдавший заказ" /><ComboBox x:Name="IssuedByBox" HorizontalAlignment="Stretch" />
+    <TextBlock x:Name="ErrorText" Classes="error" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Сохранить" Classes="action" IsDefault="True" Click="Save_Click" />
+      <Button Content="Отмена" Classes="action" IsCancel="True" Click="Cancel_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>

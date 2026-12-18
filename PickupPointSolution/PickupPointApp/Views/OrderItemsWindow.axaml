@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="PickupPointApp.OrderItemsWindow" Title="Позиции заказа"
+        Width="760" Height="520" WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto,Auto,Auto">
+    <TextBlock x:Name="HeaderText" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+    <DataGrid x:Name="ItemsGrid" Grid.Row="1" AutoGenerateColumns="True" IsReadOnly="True" SelectionMode="Single"
+              AutoGeneratingColumn="ItemsGrid_AutoGeneratingColumn" />
+    <Grid Grid.Row="2" ColumnDefinitions="*,90,Auto,Auto" Margin="0,12,0,0">
+      <ComboBox x:Name="ProductBox" HorizontalAlignment="Stretch" PlaceholderText="Товар" />
+      <TextBox x:Name="QtyBox" Grid.Column="1" Margin="8,0,0,0" Watermark="Кол-во" Text="1" />
+      <Button Grid.Column="2" Content="Добавить" Classes="action" Margin="8,0,0,0" Click="AddItem_Click" />
+      <Button Grid.Column="3" Content="Удалить" Classes="action" Margin="8,0,0,0" Click="DeleteItem_Click" />
+    </Grid>
+    <TextBlock x:Name="TotalText" Grid.Row="3" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,12,0,0" />
+    <TextBlock x:Name="ErrorText" Grid.Row="4" Classes="error" Margin="0,8,0,0" />
+  </Grid>
+</Window>

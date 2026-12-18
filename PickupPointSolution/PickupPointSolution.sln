@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PickupPointApp", "PickupPointApp\PickupPointApp.csproj", "{4CAF7C1E-B950-474A-8D26-AAB7679E9D29}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PickupPointApp.Core", "PickupPointApp.Core\PickupPointApp.Core.csproj", "{5062F09B-2304-4C13-9CE8-AC2B8FCF852C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PickupPointApp.Tests", "PickupPointApp.Tests\PickupPointApp.Tests.csproj", "{1175C941-C658-46DE-949A-B3139AA05EBD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4CAF7C1E-B950-474A-8D26-AAB7679E9D29}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4CAF7C1E-B950-474A-8D26-AAB7679E9D29}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4CAF7C1E-B950-474A-8D26-AAB7679E9D29}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4CAF7C1E-B950-474A-8D26-AAB7679E9D29}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5062F09B-2304-4C13-9CE8-AC2B8FCF852C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5062F09B-2304-4C13-9CE8-AC2B8FCF852C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5062F09B-2304-4C13-9CE8-AC2B8FCF852C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5062F09B-2304-4C13-9CE8-AC2B8FCF852C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1175C941-C658-46DE-949A-B3139AA05EBD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1175C941-C658-46DE-949A-B3139AA05EBD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1175C941-C658-46DE-949A-B3139AA05EBD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1175C941-C658-46DE-949A-B3139AA05EBD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

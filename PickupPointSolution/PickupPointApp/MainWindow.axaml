@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PickupPointApp.MainWindow"
+        Title="ПВЗ — управление заказами" Width="1180" Height="720"
+        WindowStartupLocation="CenterScreen">
+  <Grid ColumnDefinitions="220,*">
+
+    <!-- Левая панель навигации -->
+    <Border Grid.Column="0" Background="#1E293B">
+      <StackPanel Margin="16">
+        <TextBlock Text="ПВЗ" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,0,0,24" />
+        <Button Classes="nav" Content="Заказы"     Tag="Orders"    Click="Nav_Click" />
+        <Button Classes="nav" Content="Клиенты"    Tag="Customers" Click="Nav_Click" />
+        <Button Classes="nav" Content="Товары"     Tag="Products"  Click="Nav_Click" />
+        <Button Classes="nav" Content="Сотрудники" Tag="Employees" Click="Nav_Click" />
+        <Button Classes="nav" Content="ПВЗ"        Tag="Points"    Click="Nav_Click" />
+      </StackPanel>
+    </Border>
+
+    <!-- Рабочая область -->
+    <Grid Grid.Column="1" Margin="16,16,16,0" RowDefinitions="Auto,Auto,*,Auto,Auto">
+      <TextBlock x:Name="TitleText" Grid.Row="0" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" Text="Заказы" />
+
+      <!-- Фильтры (только для раздела «Заказы») -->
+      <StackPanel x:Name="FilterPanel" Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+        <TextBlock Text="Статус:" VerticalAlignment="Center" />
+        <ComboBox x:Name="StatusFilter" Width="160" SelectionChanged="Filter_Changed" />
+        <TextBox x:Name="SearchBox" Width="280" Watermark="Номер заказа или ФИО клиента" KeyDown="Search_KeyDown" />
+        <Button Content="Найти" Classes="action" Click="Search_Click" />
+      </StackPanel>
+
+      <DataGrid x:Name="MainGrid" Grid.Row="2" AutoGenerateColumns="True" IsReadOnly="True"
+                SelectionMode="Single" GridLinesVisibility="Horizontal"
+                CanUserResizeColumns="True" CanUserSortColumns="True"
+                AutoGeneratingColumn="MainGrid_AutoGeneratingColumn" />
+
+      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,12">
+        <Button x:Name="ItemsButton"  Content="Позиции заказа" Classes="action" Click="Items_Click" />
+        <Button x:Name="ReportButton" Content="Отчёт"          Classes="action" Click="Report_Click" />
+        <Button Content="Добавить" Classes="action" Click="Add_Click" />
+        <Button Content="Изменить" Classes="action" Click="Edit_Click" />
+        <Button Content="Удалить"  Classes="action" Click="Delete_Click" />
+        <Button Content="Обновить" Classes="action" Click="Refresh_Click" />
+      </StackPanel>
+
+      <!-- Строка состояния (в Avalonia нет StatusBar — Border + Grid) -->
+      <Border Grid.Row="4" Background="#E2E8F0" Padding="12,6" Margin="-16,0,-16,0">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock x:Name="StatusCount" Grid.Column="0" Margin="0,0,24,0" />
+          <TextBlock x:Name="StatusMessage" Grid.Column="1" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

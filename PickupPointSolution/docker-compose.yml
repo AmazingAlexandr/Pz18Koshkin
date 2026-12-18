@@ -1,0 +1,57 @@
+name: pvz
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: pvz-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root_pass
+      MARIADB_DATABASE: PickupPointDB
+      MARIADB_USER: pvz
+      MARIADB_PASSWORD: pvz_pass
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - pvz-data:/var/lib/mysql
+      # скрипты выполняются при ПЕРВОМ создании тома, по алфавиту
+      - ./docker/00-grants.sql:/docker-entrypoint-initdb.d/00-grants.sql:ro
+      - ./db/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./db/init_test.sql:/docker-entrypoint-initdb.d/20-init-test.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # Avalonia-приложение: откройте http://localhost:6080/vnc.html?autoconnect=true&resize=scale
+  app:
+    build:
+      context: .
+      target: app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PVZ_CONNECTION_STRING: "Server=db;Port=3306;Database=PickupPointDB;User Id=pvz;Password=pvz_pass;CharSet=utf8mb4;"
+    ports:
+      - "127.0.0.1:6080:6080"
+
+  # Юнит-тесты: docker compose --profile tests run --rm tests
+  tests:
+    build:
+      context: .
+      target: tests
+    profiles: ["tests"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PVZ_TEST_CS: "Server=db;Port=3306;Database=PickupPointDB_Test;User Id=pvz;Password=pvz_pass;CharSet=utf8mb4;"
+    volumes:
+      - ./TestResults:/results
+
+volumes:
+  pvz-data:

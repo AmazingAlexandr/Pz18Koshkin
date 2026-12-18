@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="PickupPointApp.ReportWindow" Title="Отчёт: выданные заказы по ПВЗ"
+        Width="720" Height="460" WindowStartupLocation="CenterOwner">
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+      <TextBlock Text="Период с" VerticalAlignment="Center" />
+      <CalendarDatePicker x:Name="FromPicker" />
+      <TextBlock Text="по" VerticalAlignment="Center" />
+      <CalendarDatePicker x:Name="ToPicker" />
+      <Button Content="Сформировать" Classes="action" Click="Build_Click" />
+    </StackPanel>
+    <DataGrid x:Name="ReportGrid" Grid.Row="1" AutoGenerateColumns="True" IsReadOnly="True"
+              AutoGeneratingColumn="ReportGrid_AutoGeneratingColumn" />
+    <TextBlock x:Name="ErrorText" Grid.Row="2" Classes="error" Margin="0,8,0,0" />
+  </Grid>
+</Window>
