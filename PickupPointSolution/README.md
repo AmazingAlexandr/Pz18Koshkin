@@ -1,62 +1,102 @@
-# Практическая работа №6 — «ПВЗ»: Avalonia UI + MariaDB (Docker)
+# Практическая работа №6. Avalonia UI + MariaDB: «Пункт выдачи заказов (ПВЗ)»
 
-Стек: .NET 8, Avalonia 11.2, MariaDB 11.4, драйвер MySqlConnector, xUnit.
 
+
+## 1. Цель и предметная область
+Цель — спроектировать реляционную БД по описанию предметной области, создать её в СУБД, разработать десктопное приложение на C# с доступом к данным через ADO.NET и покрыть логику юнит-тестами.
+
+Предметная область: сеть ПВЗ маркетплейса. Клиент оформляет заказ, заказ поступает в конкретный ПВЗ, хранится там до выдачи; сотрудник фиксирует выдачу. Статусы заказа: *Новый, В пути, В ПВЗ, Выдан, Возврат*.
+
+**Отличия от методички:** вместо WPF использован **Avalonia UI 11** (кроссплатформенный аналог), вместо MS SQL Server — **MariaDB 11.4** в Docker (драйвер MySqlConnector).
+
+## 2. Проектирование БД (3НФ)
+Шесть таблиц, все с первичным ключом `INT AUTO_INCREMENT`:
+
+| Таблица | Назначение | Ключевые ограничения |
+|---|---|---|
+| `PickupPoints` | ПВЗ | `Code` UNIQUE |
+| `Employees` | сотрудники | FK → `PickupPoints` |
+| `Customers` | клиенты | `Email` UNIQUE |
+| `Products` | товары | `Sku` UNIQUE, CHECK `Price > 0` |
+| `Orders` | заказы | FK → клиент, ПВЗ, сотрудник (выдавший, NULL); CHECK на статус и даты; `OrderNumber` UNIQUE |
+| `OrderItems` | позиции заказа | FK → заказ (`ON DELETE CASCADE`), товар; CHECK `Quantity > 0`, `UnitPrice > 0`; UNIQUE (`OrderId`,`ProductId`) |
+
+Связи: ПВЗ 1:M сотрудники; ПВЗ 1:M заказы; клиент 1:M заказы; заказ M:N товар через `OrderItems`. Цена хранится и в `Products`, и в `OrderItems` — это не нарушение 3НФ: в позиции фиксируется цена **на момент оформления**. Правило «статус *Выдан* требует даты выдачи и сотрудника» вынесено в CHECK `CK_Orders_IssuedStatus`.
+
+```mermaid
+erDiagram
+  PickupPoints ||--o{ Employees : "работают"
+  PickupPoints ||--o{ Orders : "принимает"
+  Customers ||--o{ Orders : "оформляет"
+  Employees |o--o{ Orders : "выдаёт"
+  Orders ||--|{ OrderItems : "состоит из"
+  Products ||--o{ OrderItems : "входит в"
 ```
-db/init.sql, db/init_test.sql   схема + данные (PickupPointDB) и схема для тестов (PickupPointDB_Test)
-docker/                         start.sh (виртуальный экран + noVNC), 00-grants.sql
-Dockerfile, docker-compose.yml  MariaDB + приложение + тесты
-PickupPointApp.Core/            модели, DbConnectionFactory, репозитории, валидаторы, OrderService
-PickupPointApp/                 Avalonia UI
-PickupPointApp.Tests/           xUnit
-```
 
-## Вариант 1. Всё в Docker (нужен только Docker)
+Скрипт `db/init.sql` создаёт БД, таблицы, ограничения и тестовые данные: 3 ПВЗ, 6 сотрудников, 10 клиентов, 15 товаров, 20 заказов, 40 позиций. `db/init_test.sql` создаёт пустую схему `PickupPointDB_Test` для тестов.
+
+## 3. Архитектура
+```
+PickupPointApp.Core/    модели, DbConnectionFactory, репозитории, валидаторы, OrderService
+PickupPointApp/         Avalonia UI (MainWindow, 5 окон редактирования, позиции заказа, отчёт)
+PickupPointApp.Tests/   xUnit
+```
+- **Слой данных.** `IDbConnectionFactory` / `DbConnectionFactory` отдаёт открытое подключение. `RepositoryBase<T>` реализует `GetAll`, `GetById`, `Add`, `Update`, `Delete`; наследники задают только SQL и маппинг. Все запросы **параметризованы** (`@param`) — защита от SQL-инъекций.
+- **Заказы.** Дополнительно `GetByStatus`, `Search` (по номеру или ФИО клиента), `GetOrderDetails`; `ReportRepository` — отчёт «выдано заказов по ПВЗ за период» (`GROUP BY`).
+- **Ошибки БД** (нарушение FK/UNIQUE/CHECK, недоступный сервер) оборачиваются в `DataAccessException` и показываются в строке состояния и диалоге, приложение не падает.
+- **Валидация** — `EntityValidator` (обязательные поля, телефон, email, цены, даты, статусы); используется диалогами до обращения к БД.
+
+## 4. Интерфейс
+Главное окно: левая панель навигации (Заказы, Клиенты, Товары, Сотрудники, ПВЗ), `DataGrid`, кнопки «Добавить / Изменить / Удалить / Обновить», строка состояния с числом записей и ошибками. Для заказов — фильтр по статусу, поиск, окно «Позиции заказа» (добавление и удаление позиций, итоговая сумма) и «Отчёт». Диалоги заполняют списки (клиент, ПВЗ, сотрудник) из БД.
+
+Особенности Avalonia по сравнению с WPF: нет `MessageBox` (свой `Dialogs`), нет `StatusBar` (Border + TextBlock), диалоги — `ShowDialog<bool>` + `Close(true/false)`, вместо `DatePicker` — `CalendarDatePicker`.
+
+> _Вставьте скриншоты: главное окно, диалоги, фильтр и поиск, позиции заказа, отчёт._
+
+## 5. Тестирование
+- Логика без БД: валидаторы, `OrderService`, модели.
+- Интеграционные тесты репозиториев на отдельной БД `PickupPointDB_Test` (перед и после каждого теста таблицы очищаются, параллельный запуск отключён).
+- Ошибочные сценарии: неверная и недоступная строка подключения, FK-, UNIQUE- и CHECK-нарушения, обратный период отчёта.
+
+Цель — 100% строк слоя Core. **Фактический процент покрытия:** _вставьте из отчёта coverage_.
+
+## 6. Запуск
+**Всё в Docker** (нужен только Docker):
 ```
 docker compose up --build
 ```
-Когда в логе появится ссылка, откройте **http://localhost:6080/vnc.html?autoconnect=true&resize=scale** —
-приложение откроется в браузере. Остановить: `Ctrl+C`, затем `docker compose down`.
+Приложение откроется в браузере: http://localhost:6080/vnc.html?autoconnect=true&resize=scale
 
-Юнит-тесты и покрытие:
-```
-docker compose --profile tests run --rm tests
-```
-Отчёт `coverage.cobertura.xml` появится в `TestResults/`. HTML-отчёт:
-```
-dotnet tool install -g dotnet-reportgenerator-globaltool
-reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:Html
-```
-
-## Вариант 2. БД в Docker, приложение запускается нативно (нормальное окно, а не браузер)
+**БД в Docker, приложение нативно** (нужен .NET 8 SDK):
 ```
 docker compose up -d db
 dotnet run --project PickupPointApp
-dotnet test
 ```
-Нужен .NET 8 SDK. Строка подключения — `PickupPointApp/appsettings.json`
-(`pvz` / `pvz_pass`, порт 3306; другой порт — `DB_PORT=3307 docker compose up -d db` и поправьте строку).
-
-## Подключение к БД клиентом (DBeaver, HeidiSQL, VS Code)
-Host `127.0.0.1`, port `3306`, user `pvz`, password `pvz_pass`, базы `PickupPointDB` и `PickupPointDB_Test`
-(root: `root_pass`). Скрипт `db/init.sql` можно выполнять и без Docker на любом MariaDB 10.5+.
-
-## Сброс БД к исходному состоянию
-Скрипты инициализации выполняются только при первом создании тома:
+**Тесты:**
 ```
-docker compose down -v && docker compose up --build
+docker compose --profile tests run --rm tests      # в Docker, отчёт в TestResults/
+dotnet test --collect:"XPlat Code Coverage"        # нативно, при запущенной БД
 ```
+**HTML-отчёт покрытия:**
+```
+dotnet tool install -g dotnet-reportgenerator-globaltool
+reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:Html
+```
+Подключение к БД клиентом: `127.0.0.1:3306`, пользователь `pvz`, пароль `pvz_pass`. Сброс БД: `docker compose down -v`.
 
-## Что изменилось по сравнению с MS SQL Server
-| MS SQL Server | MariaDB |
-|---|---|
-| `IDENTITY(1,1)` | `AUTO_INCREMENT` |
-| `NVARCHAR` | `VARCHAR` + `utf8mb4` |
-| `DATETIME2` | `DATETIME(6)` |
-| `SCOPE_IDENTITY()` | `MySqlCommand.LastInsertedId` |
-| `ISNULL(x,0)` | `IFNULL(x,0)` |
-| `SqlConnection/SqlCommand/SqlException` | `MySqlConnection/MySqlCommand/MySqlException` |
-| `GO`, `USE` по батчам | не нужны; `USE` один раз |
-| столбец `Position` | в обратных кавычках (`` `Position` ``) |
+## 7. Ответы на контрольные вопросы (кратко)
+1. **PK / FK.** PK однозначно идентифицирует строку (`Orders.Id`); FK ссылается на PK другой таблицы (`Orders.CustomerId` → `Customers.Id`).
+2. **Связи.** 1:M — ПВЗ→сотрудники/заказы, клиент→заказы; M:N заказ–товар. `OrderItems` нужна, чтобы хранить количество и цену на момент заказа.
+3. **3НФ.** Нет повторяющихся групп, атрибуты зависят от всего ключа и не зависят друг от друга транзитивно: данные клиента, ПВЗ и товара вынесены в свои таблицы.
+4. **CHECK / UNIQUE.** CHECK ограничивает значения (статус, цена > 0, количество > 0, даты); UNIQUE исключает дубли (`Sku`, `Email`, `OrderNumber`, `Code`).
+5. **Connection и Adapter.** `MySqlConnection` — соединение с сервером, `DataAdapter` заполняет `DataSet`. В работе использованы `Connection`, `Command` и `DataReader`.
+6. **Параметры.** Значения передаются отдельно от текста запроса и никогда не интерпретируются как SQL.
+7. **ItemsSource.** Свойство элемента управления, задающее коллекцию, которую отображает `DataGrid`.
+8. **Binding и ручное заполнение.** Привязка автоматически синхронизирует UI с данными; здесь коллекция назначается вручную и перезагружается кнопкой «Обновить».
+9. **Unit и интеграционный тест.** Unit проверяет изолированную логику (валидаторы); интеграционный — взаимодействие с БД (репозитории).
+10. **Изоляция.** Отдельная БД `PickupPointDB_Test`, очистка таблиц до и после теста, строка подключения подменяется через `PVZ_TEST_CS`.
+11. **Покрытие.** Показывает долю выполненных тестами строк; 100% не гарантирует корректность — тест может ничего не проверять или не охватывать комбинации данных.
+12. **Исключения.** `MySqlException` (недоступный сервер, нарушение ограничений), `ArgumentException` (неверная строка подключения) — оборачиваются в `DataAccessException` и показываются пользователю.
 
-ER-диаграмма и соответствие заданиям — как раньше: таблицы PickupPoints, Employees, Customers, Products, Orders, OrderItems.
+## 8. Выводы
+Реализованы проектирование БД до 3НФ, CRUD по всем сущностям, фильтрация, поиск, отчёт и юнит-тесты слоя данных; окружение воспроизводится одной командой Docker. _Допишите свои выводы: что получилось, какие трудности возникли и как вы их решали._
